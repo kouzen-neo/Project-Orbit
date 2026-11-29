@@ -7,8 +7,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 
 /**
  * Audio the game can already read is copied into the assets folder as it is: no ffmpeg run, no
@@ -47,24 +45,6 @@ public class CopyAudioImporter implements IImporter
     @Override
     public void importFiles(ImporterContext context)
     {
-        for (File file : context.files)
-        {
-            try
-            {
-                File destination = context.getDestination(this);
-                File target = new File(destination, ImporterUtils.getName(destination, file.getName()));
-
-                if (target.isFile() && target.getCanonicalPath().equals(file.getCanonicalPath()))
-                {
-                    continue;
-                }
-
-                Files.copy(file.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
-        }
+        ImporterUtils.copyFiles(context.files, context.getDestination(this));
     }
 }

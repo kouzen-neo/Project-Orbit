@@ -12,15 +12,19 @@ import mchorse.bbs_mod.audio.SoundPlayer;
 import mchorse.bbs_mod.audio.Wave;
 import mchorse.bbs_mod.audio.ogg.VorbisReader;
 import mchorse.bbs_mod.audio.wav.WaveReader;
+import mchorse.bbs_mod.importers.Importers;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.screenplay.UIAudioPlayer;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UILikeableStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UILikedSoundList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIVanillaSoundList;
+import mchorse.bbs_mod.ui.utils.UIFileDialogs;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
@@ -47,6 +51,7 @@ public class UISoundOverlayPanel extends UIStringOverlayPanel
     private final UIIcon folderButton;
     private final UIIcon addButton;
     private final UIIcon likeButton;
+    private final UIIcon importButton;
 
     private UISearchList<String> vanillaSounds;
     private UIVanillaSoundList vanillaSoundList;
@@ -191,7 +196,10 @@ public class UISoundOverlayPanel extends UIStringOverlayPanel
         this.likeButton.tooltip(UIKeys.OVERLAYS_SOUNDS_LIKE_MODE);
         this.likeButton.highlight(() -> this.currentMode == ViewMode.LIKE, Direction.LEFT);
 
-        this.icons.add(this.folderButton, this.addButton, this.likeButton);
+        this.importButton = new UIIcon(Icons.UPLOAD, (b) -> this.promptImport());
+        this.importButton.tooltip(UIKeys.OVERLAYS_SOUNDS_IMPORT);
+
+        this.icons.add(this.folderButton, this.addButton, this.likeButton, this.importButton);
 
         this.callback(this::pickAudio);
 
@@ -677,6 +685,21 @@ public class UISoundOverlayPanel extends UIStringOverlayPanel
             this.refreshLikedList();
         }
     }
+
+    private void promptImport()
+    {
+        UIFileDialogs.pickFiles(UIKeys.OVERLAYS_SOUNDS_IMPORT, BBSMod.getAudioFolder(), Importers.AUDIO_FILTER_PATTERNS, UIKeys.OVERLAYS_SOUNDS_IMPORT_FILTER, (files) ->
+        {
+            UIBaseMenu menu = this.context != null ? this.context.menu : UIScreen.getCurrentMenu();
+
+            if (UIScreen.importFiles(menu, files, BBSMod.getAudioFolder()))
+            {
+                this.refreshSoundList();
+                this.switchToMode(ViewMode.FOLDER);
+            }
+        });
+    }
+
 
     private void stopCurrentPlayback()
     {

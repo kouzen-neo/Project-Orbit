@@ -2,6 +2,7 @@ package mchorse.bbs_mod.importers;
 
 import mchorse.bbs_mod.importers.types.GIFImporter;
 import mchorse.bbs_mod.importers.types.CopyAudioImporter;
+import mchorse.bbs_mod.importers.types.CopyVideoImporter;
 import mchorse.bbs_mod.importers.types.IImporter;
 import mchorse.bbs_mod.importers.types.OldSkinImporter;
 import mchorse.bbs_mod.importers.types.PNGImporter;
@@ -38,6 +39,9 @@ public class Importers
     public static final String[] MPEG_AUDIO = {".mp3", ".mp4", ".m4a", ".aac", ".opus", ".wma"};
     public static final String[] FLAC_AUDIO = {".flac"};
     public static final String[] AIFF_AUDIO = {".aiff"};
+    public static final String[] IMAGE_FILTER_PATTERNS = {"*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif"};
+    public static final String[] AUDIO_FILTER_PATTERNS = {"*.wav", "*.ogg", "*.oga", "*.mp3", "*.mp4", "*.m4a", "*.aac", "*.opus", "*.wma", "*.flac", "*.aiff"};
+    public static final String[] VIDEO_FILTER_PATTERNS = {"*.mp4", "*.mov", "*.mkv", "*.webm", "*.avi", "*.m4v"};
 
     /**
      * Fills the registry. Called by BBS while it initialises, and followed by the event that
@@ -56,6 +60,7 @@ public class Importers
         importers.add(new OldSkinImporter());
         importers.add(new PNGImporter());
         importers.add(new WAVImporter());
+        importers.add(new CopyVideoImporter());
     }
 
     /**

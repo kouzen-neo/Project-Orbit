@@ -5,10 +5,12 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.UIVideoClip;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 public class UIVideoFormPanel extends UIFormPanel<VideoForm>
@@ -24,7 +26,10 @@ public class UIVideoFormPanel extends UIFormPanel<VideoForm>
             UIOverlay.addOverlay(this.getContext(), panel.set(this.form.video.get()));
         });
 
-        this.options.add(pickVideo);
+        UIIcon importVideo = new UIIcon(Icons.UPLOAD, (b) -> UIVideoClip.promptImportVideo(this.getContext(), (l) -> this.form.video.set(l)));
+        importVideo.tooltip(UIKeys.CAMERA_PANELS_VIDEO_IMPORT);
+
+        this.options.add(UI.row(pickVideo, importVideo));
         this.options.add(
             UIValues.toggle(UIKeys.CAMERA_PANELS_VIDEO_LOOP, () -> this.form.loop),
             UIValues.toggle(UIKeys.FORMS_EDITORS_VIDEO_BILLBOARD, () -> this.form.billboard)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.importers.ImporterUtils;
 import mchorse.bbs_mod.ui.framework.elements.input.UINumericInput;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -24,16 +25,22 @@ import org.lwjgl.system.linux.X11;
 import org.lwjgl.system.linux.XErrorEvent;
 import org.slf4j.Logger;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 public class Window
 {
     private static final int X11_ERROR_LOG_LIMIT = 8;
+    private static final long WAYLAND_CLIPBOARD_TIMEOUT_MS = 300L;
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -116,6 +123,89 @@ public class Window
         finally
         {
             GLFW.glfwSetErrorCallback(previous);
+        }
+
+        return "";
+    }
+
+
+    /**
+     * Read copied file paths or {@code file://} URIs from the system clipboard,
+     * falling back to {@code wl-paste} on Wayland when GLFW only sees plain text.
+     */
+    public static List<File> getClipboardFiles()
+    {
+        List<File> files = ImporterUtils.parseClipboardFiles(getClipboard());
+
+        if (!files.isEmpty() || !isWayland())
+        {
+            return files;
+        }
+
+        files = ImporterUtils.parseClipboardFiles(readWaylandClipboard("text/uri-list"));
+
+        if (!files.isEmpty())
+        {
+            return files;
+        }
+
+        return ImporterUtils.parseClipboardFiles(readWaylandClipboard("x-special/gnome-copied-files"));
+    }
+
+
+    private static String readWaylandClipboard(String mimeType)
+    {
+        Process process = null;
+
+        try
+        {
+            ProcessBuilder builder = new ProcessBuilder("wl-paste", "--no-newline", "--type", mimeType);
+
+            builder.redirectError(ProcessBuilder.Redirect.DISCARD);
+            process = builder.start();
+
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            InputStream stream = process.getInputStream();
+            Thread reader = new Thread(() ->
+            {
+                byte[] buffer = new byte[4096];
+
+                try
+                {
+                    int read;
+
+                    while ((read = stream.read(buffer)) != -1)
+                    {
+                        output.write(buffer, 0, read);
+                    }
+                }
+                catch (Exception ignored)
+                {}
+            }, "BBS Wayland clipboard");
+
+            reader.setDaemon(true);
+            reader.start();
+
+            if (!process.waitFor(WAYLAND_CLIPBOARD_TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            {
+                process.destroyForcibly();
+
+                return "";
+            }
+
+            reader.join(WAYLAND_CLIPBOARD_TIMEOUT_MS);
+
+            if (process.exitValue() == 0)
+            {
+                return output.toString(StandardCharsets.UTF_8);
+            }
+        }
+        catch (Exception ignored)
+        {
+            if (process != null)
+            {
+                process.destroyForcibly();
+            }
         }
 
         return "";

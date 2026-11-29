@@ -2,12 +2,15 @@ package mchorse.bbs_mod.importers;
 
 import mchorse.bbs_mod.audio.AudioReader;
 import mchorse.bbs_mod.importers.types.CopyAudioImporter;
-import mchorse.bbs_mod.importers.types.IImporter;
+import mchorse.bbs_mod.importers.types.CopyVideoImporter;
 import mchorse.bbs_mod.importers.types.ToWAVImporter;
 import mchorse.bbs_mod.l10n.keys.IKey;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -61,12 +64,88 @@ public class AudioImportTest
         check(!AudioReader.isSupported("audio/cover.png"), "image files are not listed as audio");
         check(AudioReader.isSupported("audio/TRACK.MP3".toLowerCase(Locale.ROOT)), "uppercase audio extension is supported");
 
+        checkVideoAndClipboardImport();
+
         if (failures > 0)
         {
             throw new AssertionError(failures + " audio import checks failed");
         }
 
         System.out.println("AudioImportTest: all checks passed!");
+    }
+
+
+    private static void checkVideoAndClipboardImport()
+    {
+        CopyVideoImporter video = new CopyVideoImporter();
+
+        for (String extension : CopyVideoImporter.EXTENSIONS)
+        {
+            check(video.canImport(context(extension)), extension + " is claimed by video importer");
+            check(!video.needsFFMpeg(), extension + " imports without ffmpeg");
+        }
+
+        check(!video.canImport(context(".mp4")), "mp4 keeps existing audio transcoder precedence");
+        check(!ImporterUtils.checkFileExtension(Collections.emptyList(), ".png"), "empty drop list is never claimed");
+
+        File tempDir = null;
+
+        try
+        {
+            tempDir = Files.createTempDirectory("bbs-import-test").toFile();
+
+            File spaced = new File(tempDir, "my clip.png");
+            File audio = new File(tempDir, "track.ogg");
+            File dest = new File(tempDir, "dest");
+
+            Files.writeString(spaced.toPath(), "png");
+            Files.writeString(audio.toPath(), "ogg");
+
+            String uriList = "# comment\r\n" + spaced.toURI() + "\r\n" + audio.toURI() + "\r\n" + spaced.toURI() + "\r\nfile:///nonexistent/missing.png";
+            List<File> parsedUris = ImporterUtils.parseClipboardFiles(uriList);
+
+            check(parsedUris.size() == 2 && parsedUris.get(0).equals(spaced) && parsedUris.get(1).equals(audio), "text/uri-list parses spaced URIs, ignores comments, deduplicates, and filters missing files");
+
+            String gnomeCopied = "copy\n" + spaced.toURI() + "\n\"" + audio.getAbsolutePath() + "\"\n'" + tempDir.getAbsolutePath() + "'";
+            List<File> parsedGnome = ImporterUtils.parseClipboardFiles(gnomeCopied);
+
+            check(parsedGnome.size() == 2 && parsedGnome.get(0).equals(spaced) && parsedGnome.get(1).equals(audio), "x-special/gnome-copied-files parses copy header, quoted paths, and ignores directories");
+
+            List<File> firstCopy = ImporterUtils.copyFiles(Collections.singletonList(audio), dest);
+            List<File> secondCopy = ImporterUtils.copyFiles(Collections.singletonList(audio), dest);
+
+            check(firstCopy.size() == 1 && firstCopy.get(0).getName().equals("track.ogg"), "copyFiles preserves filename on first import");
+            check(secondCopy.size() == 1 && !secondCopy.get(0).getName().equals("track.ogg") && secondCopy.get(0).isFile(), "copyFiles avoids overwriting existing file on collision");
+        }
+        catch (IOException e)
+        {
+            check(false, "temporary file checks threw IOException: " + e.getMessage());
+        }
+        finally
+        {
+            deleteRecursively(tempDir);
+        }
+    }
+
+
+    private static void deleteRecursively(File file)
+    {
+        if (file == null || !file.exists())
+        {
+            return;
+        }
+
+        File[] children = file.listFiles();
+
+        if (children != null)
+        {
+            for (File child : children)
+            {
+                deleteRecursively(child);
+            }
+        }
+
+        file.delete();
     }
 
 

@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.ui.framework;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.PixelArt;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.importers.ImporterContext;
 import mchorse.bbs_mod.importers.Importers;
@@ -23,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class UIScreen extends Screen implements IFileDropListener
@@ -45,6 +48,113 @@ public class UIScreen extends Screen implements IFileDropListener
         }
 
         return null;
+    }
+
+
+    /**
+     * Import local files through the registered {@link Importers} pipeline.
+     * Falls back to per-file dispatch when a mixed selection is passed.
+     */
+    public static boolean importFiles(UIBaseMenu menu, List<File> files, File explicitDirectory)
+    {
+        List<File> existing = new ArrayList<>();
+
+        if (files != null)
+        {
+            for (File file : files)
+            {
+                if (file != null && file.exists())
+                {
+                    existing.add(file);
+                }
+            }
+        }
+
+        if (existing.isEmpty())
+        {
+            return false;
+        }
+
+        File directory = explicitDirectory;
+        boolean open = explicitDirectory == null;
+
+        if (directory == null && menu != null)
+        {
+            for (IImportPathProvider provider : menu.getRoot().getChildren(IImportPathProvider.class))
+            {
+                directory = provider.getImporterPath();
+
+                if (directory != null)
+                {
+                    open = false;
+
+                    break;
+                }
+            }
+        }
+
+        if (importBatch(menu, existing, directory, open))
+        {
+            return true;
+        }
+
+        if (existing.size() > 1)
+        {
+            boolean importedAny = false;
+
+            for (File file : existing)
+            {
+                importedAny |= importBatch(menu, Collections.singletonList(file), directory, open);
+            }
+
+            return importedAny;
+        }
+
+        return false;
+    }
+
+
+    private static boolean importBatch(UIBaseMenu menu, List<File> files, File directory, boolean open)
+    {
+        ImporterContext context = new ImporterContext(files, directory);
+        boolean ffmpeg = FFMpegUtils.checkFFMPEG();
+
+        for (IImporter importer : Importers.getImporters())
+        {
+            if (!importer.canImport(context))
+            {
+                continue;
+            }
+
+            /* A copy needs no encoder: only the importers that really run ffmpeg are held
+             * back by a missing or misconfigured one. */
+            if (importer.needsFFMpeg() && !ffmpeg)
+            {
+                if (menu != null)
+                {
+                    menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
+                }
+
+                return true;
+            }
+
+            importer.importFiles(context);
+            BBSResources.markAssetsChanged();
+
+            if (open && BBSSettings.openFolderOnImport.get())
+            {
+                UIUtils.openFolder(context.getDestination(importer));
+            }
+
+            if (menu != null)
+            {
+                menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(importer.getName()));
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     public UIScreen(Text title, UIBaseMenu menu)
@@ -197,7 +307,22 @@ public class UIScreen extends Screen implements IFileDropListener
     {
         try
         {
-            return this.menu.handleKey(keyCode, scanCode, BBSRendering.lastAction, modifiers);
+            if (this.menu.handleKey(keyCode, scanCode, BBSRendering.lastAction, modifiers))
+            {
+                return true;
+            }
+
+            if (BBSRendering.lastAction == GLFW.GLFW_PRESS && keyCode == GLFW.GLFW_KEY_V && Window.isCtrlPressed() && !Window.isShiftPressed() && !Window.isAltPressed() && this.menu.context.activeElement == null)
+            {
+                List<File> files = Window.getClipboardFiles();
+
+                if (!files.isEmpty())
+                {
+                    return importFiles(this.menu, files, null);
+                }
+            }
+
+            return false;
         }
         catch (RuntimeException | Error e)
         {
@@ -250,66 +375,16 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void acceptFilePaths(String[] paths)
     {
-        if (this.menu != null)
+        if (this.menu != null && paths != null)
         {
-
-            File directory = null;
-            boolean open = true;
-
-            for (IImportPathProvider provider : this.menu.getRoot().getChildren(IImportPathProvider.class))
-            {
-                directory = provider.getImporterPath();
-
-                if (directory != null)
-                {
-                    open = false;
-
-                    break;
-                }
-            }
-
             List<File> files = new ArrayList<>();
 
             for (String path : paths)
             {
-                File file = new File(path);
-
-                if (file.exists())
-                {
-                    files.add(file);
-                }
+                files.add(new File(path));
             }
 
-            boolean ffmpeg = FFMpegUtils.checkFFMPEG();
-            ImporterContext context = new ImporterContext(files, directory);
-
-            for (IImporter importer : Importers.getImporters())
-            {
-                if (!importer.canImport(context))
-                {
-                    continue;
-                }
-
-                /* A copy needs no encoder: only the importers that really run ffmpeg are held
-                 * back by a missing or misconfigured one. */
-                if (importer.needsFFMpeg() && !ffmpeg)
-                {
-                    this.menu.context.notifyError(UIKeys.IMPORTER_FFMPEG_NOTIFICATION);
-
-                    return;
-                }
-
-                importer.importFiles(context);
-
-                if (open && BBSSettings.openFolderOnImport.get())
-                {
-                    UIUtils.openFolder(context.getDestination(importer));
-                }
-
-                this.menu.context.notifySuccess(UIKeys.IMPORTER_SUCCESS_NOTIFICATION.format(importer.getName()));
-
-                return;
-            }
+            importFiles(this.menu, files, null);
         }
     }
 }

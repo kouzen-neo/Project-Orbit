@@ -23,6 +23,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.dashboard.textures.UITexturePainter;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIFilteredLinkList;
@@ -911,6 +912,16 @@ public class UITexturePicker extends UIElement implements IImportPathProvider, I
         }
         else if (context.isPressed(Keys.PASTE.getMainKey()) && Window.isCtrlPressed())
         {
+            List<File> files = Window.getClipboardFiles();
+
+            if (!files.isEmpty())
+            {
+                UIScreen.importFiles(context.menu, files, this.getImporterPath());
+                this.browser.refresh();
+
+                return true;
+            }
+
             this.download(Window.getClipboard());
 
             return true;

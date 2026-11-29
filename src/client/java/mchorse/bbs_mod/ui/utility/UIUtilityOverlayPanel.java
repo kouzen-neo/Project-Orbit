@@ -10,7 +10,9 @@ import mchorse.bbs_mod.l10n.L10nUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -22,6 +24,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIStatusLogOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIFileDialogs;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Pair;
@@ -118,6 +121,7 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
         UIButton compile = new UIButton(UIKeys.UTILITY_COMPILE_LANG, (b) -> this.compileLanguageStrings());
         UIButton langEditor = new UIButton(UIKeys.UTILITY_LANG_EDITOR, (b) -> this.openLangEditor());
         UIButton openAudioEditor = new UIButton(UIKeys.UTILITY_OPEN_AUDIO_EDITOR, (b) -> this.openAudioEditor());
+        UIButton importFiles = new UIButton(UIKeys.UTILITY_IMPORT_FILES, (b) -> this.promptImportFiles());
         UIButton defaultCommands = new UIButton(UIKeys.UTILITY_EXECUTE_DEFAULT_COMMANDS, (b) -> this.executeDefaultCommands());
 
         UIButton cdnDownload = new UIButton(UIKeys.GENERAL_DOWNLOAD, (b) ->
@@ -183,7 +187,7 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
             thread.start();
         });
 
-        this.view.add(UI.label(UIKeys.UTILITY_OPEN_FOLDER), UI.row(openGameDirectory, openModelsDirectory, openAudioDirectory, openVideoDirectory, openFontsDirectory).marginBottom(UIConstants.SECTION_GAP));
+        this.view.add(UI.label(UIKeys.UTILITY_OPEN_FOLDER), UI.row(openGameDirectory, openModelsDirectory, openAudioDirectory, openVideoDirectory, openFontsDirectory), importFiles.marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(UIKeys.UTILITY_RELOAD_LABEL), UI.row(textures, language, models, sounds, terrain));
         this.view.add(defaultCommands.marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.column(UI.label(UIKeys.UTILITY_RESIZE_WINDOW), UI.row(this.width, this.height)).marginBottom(UIConstants.SECTION_GAP));
@@ -215,6 +219,15 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
         gameFolder.mkdirs();
 
         UIUtils.openFolder(gameFolder);
+    }
+
+
+    private void promptImportFiles()
+    {
+        UIContext context = this.getContext();
+        UIBaseMenu menu = context != null ? context.menu : UIScreen.getCurrentMenu();
+
+        UIFileDialogs.pickFiles(UIKeys.UTILITY_IMPORT_FILES_TITLE, null, null, null, (files) -> UIScreen.importFiles(menu, files, null));
     }
 
     private void openLangEditor()

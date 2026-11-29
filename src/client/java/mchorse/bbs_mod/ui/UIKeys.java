@@ -186,6 +186,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_IMAGE_FULLSCREEN = L10n.lang("bbs.ui.camera.panels.image.fullscreen");
     public static final IKey CAMERA_PANELS_IMAGE_SMOOTH = L10n.lang("bbs.ui.camera.panels.image.smooth");
     public static final IKey CAMERA_PANELS_IMAGE_TRANSFORM = L10n.lang("bbs.ui.camera.panels.image.transform");
+    public static final IKey CAMERA_PANELS_VIDEO_IMPORT = L10n.lang("bbs.ui.camera.panels.video.import");
+    public static final IKey CAMERA_PANELS_VIDEO_IMPORT_FILTER = L10n.lang("bbs.ui.camera.panels.video.import_filter");
     public static final IKey CAMERA_PANELS_VIDEO_PICK = L10n.lang("bbs.ui.camera.panels.video.pick");
     public static final IKey CAMERA_PANELS_VIDEO_LOOP = L10n.lang("bbs.ui.camera.panels.video.loop");
     public static final IKey CAMERA_PANELS_PLACEMENT = L10n.lang("bbs.ui.camera.panels.placement.title");
@@ -1033,6 +1035,7 @@ public class UIKeys
     public static final IKey IMPORTER_OLD_SKIN = L10n.lang("bbs.ui.importer.old_skin");
     public static final IKey IMPORTER_PNG = L10n.lang("bbs.ui.importer.png");
     public static final IKey IMPORTER_SUCCESS_NOTIFICATION = L10n.lang("bbs.ui.importer.success-notification");
+    public static final IKey IMPORTER_VIDEO = L10n.lang("bbs.ui.importer.video");
     public static final IKey IMPORTER_WAV = L10n.lang("bbs.ui.importer.wav");
     public static final IKey IMPORTER_WEBP = L10n.lang("bbs.ui.importer.webp");
     public static final IKey INTERPOLATIONS_CONTEXT_COPY = L10n.lang("interpolations.ui.context.copy");
@@ -1306,6 +1309,8 @@ public class UIKeys
     public static final IKey MORPHING_TITLE = L10n.lang("bbs.ui.morphing.title");
     public static final IKey OVERLAYS_SOUNDS_ADD_MODE = L10n.lang("bbs.ui.overlays.sounds.add_mode");
     public static final IKey OVERLAYS_SOUNDS_FOLDER_MODE = L10n.lang("bbs.ui.overlays.sounds.folder_mode");
+    public static final IKey OVERLAYS_SOUNDS_IMPORT = L10n.lang("bbs.ui.overlays.sounds.import");
+    public static final IKey OVERLAYS_SOUNDS_IMPORT_FILTER = L10n.lang("bbs.ui.overlays.sounds.import_filter");
     public static final IKey OVERLAYS_SOUNDS_LIKE_MODE = L10n.lang("bbs.ui.overlays.sounds.like_mode");
     public static final IKey OVERLAYS_SOUNDS_MAIN = L10n.lang("bbs.ui.overlays.sounds.main");
     public static final IKey PANELS_CONTEXT_COPY = L10n.lang("bbs.ui.panels.context.copy");
@@ -1865,6 +1870,8 @@ public class UIKeys
     public static final IKey UTILITY_COMPILE_LANG = L10n.lang("studio.ui.utility.compile_lang");
     public static final IKey UTILITY_COMPILE_LANG_DESCRIPTION = L10n.lang("studio.ui.utility.compile_lang-description");
     public static final IKey UTILITY_EXECUTE_DEFAULT_COMMANDS = L10n.lang("studio.ui.utility.execute_default_commands");
+    public static final IKey UTILITY_IMPORT_FILES = L10n.lang("studio.ui.utility.import_files");
+    public static final IKey UTILITY_IMPORT_FILES_TITLE = L10n.lang("studio.ui.utility.import_files_title");
     public static final IKey UTILITY_LANG_EDITOR = L10n.lang("studio.ui.utility.lang_editor");
     public static final IKey UTILITY_LANG_LABEL = L10n.lang("studio.ui.utility.lang");
     public static final IKey UTILITY_OPEN_AUDIO_EDITOR = L10n.lang("studio.ui.utility.open_audio_editor");

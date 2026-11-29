@@ -4,12 +4,15 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.importers.Importers;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.textures.data.TextureAnimation;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -944,21 +947,14 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             return;
         }
 
-        UIFileDialogs.pickFile(UIKeys.TEXTURES_BROWSER_IMPORT_TITLE, into, new String[] {"*.png", "*.gif"}, UIKeys.TEXTURES_BROWSER_IMPORT_FILTER, (file) ->
+        UIFileDialogs.pickFiles(UIKeys.TEXTURES_BROWSER_IMPORT_TITLE, into, Importers.IMAGE_FILTER_PATTERNS, UIKeys.TEXTURES_BROWSER_IMPORT_FILTER, (files) ->
         {
-            if (file == null || !file.isFile())
-            {
-                return;
-            }
+            UIBaseMenu menu = this.getContext() != null ? this.getContext().menu : UIScreen.getCurrentMenu();
 
-            try
+            if (UIScreen.importFiles(menu, files, into))
             {
-                java.nio.file.Files.copy(file.toPath(), new File(into, file.getName()).toPath());
-                BBSResources.markAssetsChanged();
-            }
-            catch (java.io.IOException e)
-            {
-                e.printStackTrace();
+                this.refresh();
+                this.tree.refresh();
             }
         });
     }

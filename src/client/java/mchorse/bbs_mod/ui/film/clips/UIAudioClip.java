@@ -8,6 +8,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UISliderTrackpad;
@@ -105,13 +106,19 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
         return UIKeys.C_CLIP.get("bbs:audio");
     }
 
+    protected UIElement createMediaPickerRow()
+    {
+        return UI.row(this.pickAudio, this.extendDuration, this.openFolder);
+    }
+
+
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
 
         this.panels.add(this.section(this.getMediaTitle(),
-            UI.row(this.pickAudio, this.extendDuration, this.openFolder),
+            this.createMediaPickerRow(),
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset).marginTop(UIConstants.SECTION_GAP),
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_VOLUME, this.volume),
             this.reverse

@@ -8,6 +8,8 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -67,13 +69,44 @@ public class UIFileDialogs
             /* tinyfd reads the last segment as a file name unless the path ends
              * with the separator, and opens the parent folder instead */
             return TinyFileDialogs.tinyfd_selectFolderDialog(titleString, path.isEmpty() ? path : path + File.separator);
-        }, callback);
+        }, (picked) -> callback.accept(new File(picked)));
     }
 
     /**
      * @param patterns file masks such as "*.exe", or null for any file
      */
     public static void pickFile(IKey title, File file, String[] patterns, IKey description, Consumer<File> callback)
+    {
+        openFileDialog(title, file, patterns, description, false, (picked) -> callback.accept(new File(picked)));
+    }
+
+    /**
+     * Open a native file picker allowing multiple selections.
+     *
+     * @param patterns file masks such as "*.png", or null for any file
+     */
+    public static void pickFiles(IKey title, File file, String[] patterns, IKey description, Consumer<List<File>> callback)
+    {
+        openFileDialog(title, file, patterns, description, true, (picked) ->
+        {
+            List<File> files = new ArrayList<>();
+
+            for (String entry : picked.split("\\|"))
+            {
+                if (!entry.isEmpty())
+                {
+                    files.add(new File(entry));
+                }
+            }
+
+            if (!files.isEmpty())
+            {
+                callback.accept(files);
+            }
+        });
+    }
+
+    private static void openFileDialog(IKey title, File file, String[] patterns, IKey description, boolean multiple, Consumer<String> callback)
     {
         String titleString = title.get();
         String descriptionString = description == null ? null : description.get();
@@ -99,7 +132,7 @@ public class UIFileDialogs
                     filters.flip();
                 }
 
-                return TinyFileDialogs.tinyfd_openFileDialog(titleString, path, filters, descriptionString, false);
+                return TinyFileDialogs.tinyfd_openFileDialog(titleString, path, filters, descriptionString, multiple);
             }
         }, callback);
     }
@@ -121,7 +154,7 @@ public class UIFileDialogs
         return file == null ? "" : file.getAbsolutePath();
     }
 
-    private static void open(Supplier<String> dialog, Consumer<File> callback)
+    private static void open(Supplier<String> dialog, Consumer<String> callback)
     {
         if (!OPEN.compareAndSet(false, true))
         {
@@ -150,9 +183,9 @@ public class UIFileDialogs
 
             if (picked != null && !picked.isEmpty())
             {
-                File file = new File(picked);
+                String result = picked;
 
-                MinecraftClient.getInstance().execute(() -> callback.accept(file));
+                MinecraftClient.getInstance().execute(() -> callback.accept(result));
             }
         }, "BBS file dialog");
 
